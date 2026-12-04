@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FOVIAL • En Ruta SV</title>
+  <!-- Tailwind CSS vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React 18 y ReactDOM 18 UMD -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel Standalone para compilar JSX en el navegador -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    .animate-alt-route {
+      animation: dashFlow 1.4s linear infinite;
+    }
+    /* Evita scroll lateral accidental en dispositivos móviles */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-[#0F2933] antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // ========================================================================
+    // COMPONENTE DE ICONOS LUCIDE SEGURO PARA REACT
+    // ========================================================================
+    const Icon = ({ name, className = "w-4 h-4" }) => {
+      const ref = useRef(null);
+
+      useEffect(() => {
+        if (!ref.current || !window.lucide) return;
+        // Convierte camelCase (ej. MapPin) a kebab-case (map-pin)
+        const kebab = name
+          .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+          .replace(/([A-Z])([A-Z][a-z])/g, '$1-$2')
+          .toLowerCase();
+
+        ref.current.innerHTML = `<i data-lucide="${kebab}" class="${className}"></i>`;
+        window.lucide.createIcons({
+          root: ref.current,
+          attrs: { class: className }
+        });
+      }, [name, className]);
+
+      return <span ref={ref} className="inline-flex items-center justify-center shrink-0" />;
+    };
+
+    // ========================================================================
+    // MASCOTA OFICIAL "FOVIALITO" (SVG Personalizado estilo ilustración oficial)
+    // ========================================================================
+    const FovialitoMascot = ({ className = "w-20 h-20", message = "" }) => (
+      <div className="inline-flex items-center gap-3">
+        <svg viewBox="0 0 220 192" className={className} fill="none" xmlns="http://www.w3.org/2000/svg">
+          {/* BRAZO Y GUANTE IZQUIERDO */}
+          <path d="M 76 92 Q 54 94 44 86" stroke="#0F2933" strokeWidth="7.5" strokeLinecap="round" />
+          <g>
+            <path
+              d="M 46 80 C 44 68, 37 62, 33 65 C 29 68, 32 76, 35 81 L 16 80 C 11 80, 10 85, 15 86 L 27 87 L 13 88 C 8 89, 8 94, 14 94 L 28 93 L 17 96 C 12 97, 13 101, 19 100 L 31 98 L 24 101 C 20 102, 22 106, 27 104 L 44 98 C 49 96, 50 86, 46 80 Z"
+              fill="#FFFFFF"
+              stroke="#0F2933"
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
+            <path d="M 35 84 Q 39 88 37 94" stroke="#0F2933" strokeWidth="1.8" strokeLinecap="round" />
+          </g>
+
+          {/* BRAZO Y GUANTE DERECHO */}
+          <path d="M 142 90 Q 164 90 174 80" stroke="#0F2933" strokeWidth="7.5" strokeLinecap="round" />
+          <g>
+            <path
+              d="M 171 75 C 169 66, 173 59, 177 61 C 180 63, 179 70, 178 73 L 186 58 C 189 53, 194 55, 191 61 L 184 74 L 196 63 C 200 59, 204 63, 199 68 L 188 78 L 201 72 C 206 70, 208 75, 202 78 L 189 83 L 199 82 C 204 82, 204 87, 198 87 L 182 89 C 175 90, 170 83, 171 75 Z"
+              fill="#FFFFFF"
+              stroke="#0F2933"
+              strokeWidth="2.8"
+              strokeLinejoin="round"
+            />
+            <path d="M 205 56 Q 211 63 208 71" stroke="#0F2933" strokeWidth="2" strokeLinecap="round" />
+            <path d="M 201 91 Q 195 97 187 99" stroke="#0F2933" strokeWidth="2" strokeLinecap="round" />
+          </g>
+
+          {/* BASE CUADRADA EN PERSPECTIVA 3D */}
+          <path
+            d="M 23 145 L 65 177 Q 74 184 86 182 L 194 156 L 194 162 Q 192 165 186 167 L 86 188 Q 73 190 64 183 L 23 151 Z"
+            fill="#D95D16"
+            stroke="#0F2933"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 27 141 L 136 111 Q 146 109 154 115 L 195 148 Q 201 154 191 158 L 86 182 Q 74 184 65 177 L 25 148 Q 20 143 27 141 Z"
+            fill="#FF7A00"
+            stroke="#0F2933"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+
+          {/* CUERPO DEL CONO NARANJA */}
+          <path
+            d="M 63 142 L 93 41 C 96 33, 122 33, 125 41 L 154 136 C 145 151, 76 155, 63 142 Z"
+            fill="#FF7A00"
+            stroke="#0F2933"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 121 43 L 151 135 C 146 142, 136 146, 126 147 L 114 43 Z"
+            fill="#E56700"
+            fillOpacity="0.45"
+          />
+
+          {/* GORRA INSTITUCIONAL FOVIAL */}
+          <g transform="rotate(-11 108 36)">
+            <path d="M 85 38 C 85 16, 131 16, 131 38 Z" fill="#0F2933" stroke="#0F2933" strokeWidth="2.8" strokeLinejoin="round" />
+            <path d="M 103 33 C 121 28, 145 31, 148 39 C 139 45, 117 42, 101 38 Z" fill="#163947" stroke="#0F2933" strokeWidth="2.8" strokeLinejoin="round" />
+            <text x="108" y="30" textAnchor="middle" fontSize="8.5" fontWeight="900" fontStyle="italic" letterSpacing="-0.3">
+              <tspan fill="#FFFFFF">FO</tspan>
+              <tspan fill="#FF7A00">VIAL</tspan>
+            </text>
+          </g>
+
+          {/* CEJAS, OJOS Y SONRISA */}
+          <path d="M 99 54 Q 103 50 107 53" stroke="#0F2933" strokeWidth="2.5" strokeLinecap="round" />
+          <path d="M 111 53 Q 115 50 119 54" stroke="#0F2933" strokeWidth="2.5" strokeLinecap="round" />
+          <ellipse cx="104" cy="61" rx="3" ry="4.5" fill="#0F2933" />
+          <circle cx="103.2" cy="59.5" r="1.2" fill="#FFFFFF" />
+          <ellipse cx="114" cy="61" rx="3" ry="4.5" fill="#0F2933" />
+          <circle cx="113.2" cy="59.5" r="1.2" fill="#FFFFFF" />
+
+          <path
+            d="M 91 71 C 87 118, 101 135, 117 134 C 133 133, 140 106, 134 83 Q 112 93, 91 71 Z"
+            fill="#0B1920"
+            stroke="#0F2933"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 97 121 Q 107 115 116 120 Q 123 116 128 122 C 124 133, 103 134, 97 121 Z"
+            fill="#FACC15"
+            stroke="#0F2933"
+            strokeWidth="1.8"
+          />
+          <path d="M 103 122 Q 109 119 114 123" stroke="#FEF08A" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+
+        {message && (
+          <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-none px-3.5 py-2.5 shadow-sm text-xs text-[#0F2933] leading-snug max-w-[225px]">
+            <span className="font-extrabold text-[#F36F21] block mb-0.5">FOVIALITO dice:</span>
+            {message}
+          </div>
+        )}
+      </div>
+    );
+
+    // ========================================================================
+    // DATOS INICIALES
+    // ========================================================================
+    const INITIAL_ALERTS = [
+      {
+        id: 'al-1',
+        corridor: 'Carretera a Los Chorros (CA-1W)',
+        zone: 'Tramo Las Delicias – Poliedro',
+        severity: 'red',
+        statusLabel: 'CIERRE TOTAL / DESVÍO ACTIVO',
+        title: 'Estabilización de taludes y cierre preventivo de tramo',
+        summary: 'Paso cerrado por obras de mitigación. Retraso estimado de 35 a 50 min en hora pico.',
+        altRoute: 'Calle al Boquerón – Quezaltepeque o Bulevar Constitución',
+        schedule: 'Hoy 05:00 AM – 09:00 PM (Avance 68%)',
+        progress: 68,
+        advanceNotice: 'Aviso emitido 1h antes',
+        affectedRoutes: ['Ruta 168', 'Ruta 12-L', 'Ruta 2-L'],
+        busStopInfo: 'Pasarela Peatonal Las Delicias, a 150 m al oriente, frente a Gasolinera Uno Santa Tecla.',
+        transferDelay: '+35 min en transbordo',
+        heavySpecs: {
+          maxHeight: '4.30 m libres',
+          maxTonnage: 'Hasta 36 Toneladas',
+          turningRadius: 'Apto para cabezal articulado por Quezaltepeque (prohibido desvío urbano por Lourdes)',
+          voiceBulletin: 'Atención transporte pesado: Carretera Los Chorros con cierre en tramo Poliedro. No ingrese por calles urbanas de Lourdes. Altura libre 4 metros 30. Ruta alterna recomendada: Quezaltepeque.'
+        },
+        coords: { x: 255, y: 235 },
+        updatedAt: 'Hace 6 min'
+      },
+      {
+        id: 'al-2',
+        corridor: 'Corredor Quezaltepeque – San Juan Opico – Ciudad Arce',
+        zone: 'Redondel Claudia Lars – Zona Industrial',
+        severity: 'amber',
+        statusLabel: 'PASO RESTRINGIDO / OBRA ACTIVA',
+        title: 'Recarpeteo nocturno y mantenimiento de drenajes',
+        summary: 'Intervención en carril derecho hacia zona industrial de Ciudad Arce. Paso alterno regulado.',
+        altRoute: 'Bypass Opico – Calle Antigua a Tacachico',
+        schedule: 'Lun a Vie | 08:30 PM – 04:30 AM (Avance 45%)',
+        progress: 45,
+        advanceNotice: 'Programado hace 48h',
+        affectedRoutes: ['Ruta 138', 'Ruta 168'],
+        busStopInfo: 'Desvío San Juan Opico, a 200 m antes del redondel, costado norte de Parque Industrial.',
+        transferDelay: '+15 min en recorrido',
+        heavySpecs: {
+          maxHeight: 'Sin restricción de altura',
+          maxTonnage: '40 Toneladas máx.',
+          turningRadius: 'Radio amplio en Redondel Claudia Lars; evitar giro en U km 32.',
+          voiceBulletin: 'Boletín corredor industrial Ciudad Arce: trabajos de recarpeteo cerca del Redondel Claudia Lars. Mantenga velocidad de 30 kilómetros por hora.'
+        },
+        coords: { x: 215, y: 145 },
+        updatedAt: 'Hace 18 min'
+      },
+      {
+        id: 'al-3',
+        corridor: 'Soyapango – Bulevar del Ejército',
+        zone: 'Paso a Desnivel Plaza Mundo – Cárcel de Mujeres',
+        severity: 'amber',
+        statusLabel: 'PASO RESTRINGIDO / OBRA ACTIVA',
+        title: 'Mantenimiento preventivo y limpieza de tragantes',
+        summary: 'Reducción de un carril sentido hacia San Salvador. Operativo de agilización activo.',
+        altRoute: 'Calle Antigua a Tonacatepeque / Paso Superior Agua Caliente',
+        schedule: 'Semana completa | 09:30 AM – 03:30 PM (Avance 55%)',
+        progress: 55,
+        advanceNotice: 'Programado hace 72h',
+        affectedRoutes: ['Ruta 13', 'Ruta 52', 'Ruta 2-L'],
+        busStopInfo: 'Plaza Mundo Soyapango, a 120 m hacia San Salvador, frente a pasarela principal.',
+        transferDelay: '+12 min en hora valle',
+        heavySpecs: {
+          maxHeight: '4.50 m libre bajo pasarelas',
+          maxTonnage: 'Sin restricción de tonelaje en eje troncal',
+          turningRadius: 'Flujo continuo en carril central.',
+          voiceBulletin: 'Corredor Oriente Soyapango: limpieza de drenajes en Bulevar del Ejército. Mantenga carril central si circula con carga hacia San Salvador.'
+        },
+        coords: { x: 475, y: 245 },
+        updatedAt: 'Hace 29 min'
+      },
+      {
+        id: 'al-4',
+        corridor: 'Bulevar Constitución y Paseo General Escalón',
+        zone: 'Redondel Salvador del Mundo – Calle Chiltiupán',
+        severity: 'red',
+        statusLabel: 'CIERRE PARCIAL / BACHEO PROFUNDO',
+        title: 'Reconstrucción de base hidráulica en incorporación',
+        summary: 'Cuadrillas FOVIAL trabajando en carril auxiliar. Utilice vías alternas en horas pico.',
+        altRoute: 'Avenida Manuel Enrique Araujo – Bulevar Merliot',
+        schedule: 'Hoy 09:00 AM – 04:00 PM (Avance 82%)',
+        progress: 82,
+        advanceNotice: 'Aviso emitido 1h antes',
+        affectedRoutes: ['Ruta 44', 'Ruta 52', 'Ruta 13'],
+        busStopInfo: 'Torre Telefónica Salvador del Mundo, a 100 m sobre Paseo General Escalón, frente a agencia bancaria.',
+        transferDelay: '+20 min en transbordo AMSS',
+        heavySpecs: {
+          maxHeight: '3.90 m (cableado urbano)',
+          maxTonnage: 'Prohibido tránsito pesado > 12 Ton',
+          turningRadius: 'No apto para rastra. Usar Carretera Panamericana.',
+          voiceBulletin: 'Alerta transporte comercial: cierre parcial en sector Salvador del Mundo y Calle Chiltiupán. Unidades mayores a 12 toneladas continuar por Carretera Panamericana.'
+        },
+        coords: { x: 365, y: 220 },
+        updatedAt: 'Hace 14 min'
+      },
+      {
+        id: 'al-5',
+        corridor: 'Kilo 5 – Puerto de Acajutla (CA-2) y Fronteras',
+        zone: 'Acceso Portuario, Comalapa y Corredor Logístico',
+        severity: 'green',
+        statusLabel: 'RUTA ALTERNA FLUIDA / OPERACIÓN NORMAL',
+        title: 'Corredor logístico y autopista Comalapa habilitados al 100%',
+        summary: 'Tránsito fluido en ambos sentidos. Señalización termoplástica recién aplicada.',
+        altRoute: 'Corredor principal CA-2 y Autopista a Comalapa despejados',
+        schedule: 'Obra finalizada (Avance 100%)',
+        progress: 100,
+        advanceNotice: 'Sync 04:30 AM',
+        affectedRoutes: ['Ruta 12-L'],
+        busStopInfo: 'Terminal Kilo 5 Sonsonate, a 50 m del desvío hacia Acajutla, frente a estación de servicio.',
+        transferDelay: 'Sin retrasos (0 min)',
+        heavySpecs: {
+          maxHeight: '5.10 m libre (Corredor Logístico)',
+          maxTonnage: '45 Toneladas / Contenedor 40 pies',
+          turningRadius: 'Óptimo para maniobras portuarias y fronterizas.',
+          voiceBulletin: 'Corredor logístico Kilo 5 hacia Puerto de Acajutla, Comalapa y fronteras completamente fluido y señalizado.'
+        },
+        coords: { x: 165, y: 315 },
+        updatedAt: 'Sync 04:30 AM'
+      }
+    ];
+
+    const REVERSIBLE_LANES = [
+      {
+        road: 'Carretera a Los Chorros',
+        morning: '05:00 AM – 07:30 AM (3 carriles hacia Santa Tecla)',
+        afternoon: '04:30 PM – 07:00 PM (3 carriles hacia Occidente)',
+        activeNow: 'Horario Programado'
+      },
+      {
+        road: 'Bulevar Los Próceres',
+        morning: '06:00 AM – 08:00 AM (Carril reversible hacia Salvador del Mundo)',
+        afternoon: '05:00 PM – 07:00 PM (Carril reversible hacia Santa Tecla)',
+        activeNow: 'Flujo Activo'
+      },
+      {
+        road: 'Bulevar del Ejército (Soyapango)',
+        morning: '05:30 AM – 07:45 AM (Sentido Oriente → San Salvador)',
+        afternoon: '04:45 PM – 06:45 PM (Sentido San Salvador → Soyapango)',
+        activeNow: 'Bidireccional'
+      }
+    ];
+
+    const CUSTOMS_STATUS = [
+      { name: 'Puerto de Acajutla (Kilo 5)', waitTime: '18 min', status: 'Fluido', color: 'bg-emerald-500', text: 'text-emerald-700', bgLight: 'bg-emerald-50' },
+      { name: 'Aduana Pedro de Alvarado', waitTime: '45 min', status: 'Moderado', color: 'bg-yellow-400', text: 'text-yellow-700', bgLight: 'bg-yellow-50' },
+      { name: 'Aduana Anguiatú', waitTime: '15 min', status: 'Fluido', color: 'bg-emerald-500', text: 'text-emerald-700', bgLight: 'bg-emerald-50' }
+    ];
+
+    const BEFORE_AFTER_PROJECTS = [
+      {
+        id: 'ba-1',
+        title: 'Recarpeteo Integral Bulevar Constitución',
+        location: 'Tramo Redondel Integración – Calle Zacamil (4.8 km)',
+        date: 'Noviembre 2026',
+        progress: 100,
+        impact: 'Ahorro de 22 min en traslado diario y eliminación de 140 baches críticos.',
+        beforeDesc: 'Carpeta asfáltica fatigada, hundimientos en carril derecho y falta de señalización horizontal.',
+        afterDesc: 'Mezcla asfáltica en caliente, pintura termoplástica reflectiva y ojos de gato instalados.'
+      },
+      {
+        id: 'ba-2',
+        title: 'Limpieza de Drenajes y Cunetas Pre-Invierno',
+        location: 'Carretera Panamericana – Tramo Quezaltepeque / Opico',
+        date: 'En ejecución (Dic 2026)',
+        progress: 85,
+        impact: 'Prevención de inundaciones y desbordamientos en zona industrial.',
+        beforeDesc: 'Cunetas obstruidas por sedimentos y maleza que provocaban acumulación de agua en la vía.',
+        afterDesc: 'Desazolve completo de 12 km de canaletas, reparación de cabezales y protección de taludes.'
+      }
+    ];
+
+    const EDUCATION_CAPSULES = [
+      {
+        id: 'ed-1',
+        badge: '3 SEGUNDOS',
+        title: 'Detrás de cada cono hay una persona',
+        tip: 'Reduce la velocidad a 30 km/h en zonas señalizadas. Nuestras cuadrillas trabajan para tu seguridad.',
+        audience: 'Conductores Particulares y Pesados'
+      },
+      {
+        id: 'ed-2',
+        badge: 'SEGURIDAD PEATONAL',
+        title: 'Abordaje seguro en puntos habilitados',
+        tip: 'Espera el bus únicamente en los puntos con rótulo naranja FOVIAL y utiliza las pasarelas peatonalizadas.',
+        audience: 'Transporte Público (78%)'
+      },
+      {
+        id: 'ed-3',
+        badge: 'PREVENCIÓN',
+        title: 'Distancia de frenado en superficie fresada',
+        tip: 'Cuando veas pavimento texturizado o gravilla por mantenimiento, duplica tu distancia con el vehículo de adelante.',
+        audience: 'Todos los usuarios'
+      }
+    ];
+
+    // ========================================================================
+    // APLICACIÓN PRINCIPAL
+    // ========================================================================
+    function FovialApp() {
+      const [viewMode, setViewMode] = useState('citizen');
+      const [profile, setProfile] = useState('public');
+      const [activeTab, setActiveTab] = useState('map');
+
+      const [alerts, setAlerts] = useState(INITIAL_ALERTS);
+      const [selectedAlert, setSelectedAlert] = useState(null);
+      const [selectedBusRoute, setSelectedBusRoute] = useState('Todas');
+      const [selectedMapPinId, setSelectedMapPinId] = useState(null);
+
+      // Estados de Pan & Zoom del Mapa
+      const [mapZoom, setMapZoom] = useState(1);
+      const [mapOffset, setMapOffset] = useState({ x: 0, y: 0 });
+      const [isDraggingMap, setIsDraggingMap] = useState(false);
+      const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+      const [hasDragged, setHasDragged] = useState(false);
+      const [isMapExpanded, setIsMapExpanded] = useState(false);
+
+      // Transporte Pesado
+      const [offlineMode, setOfflineMode] = useState(true);
+      const [speakingId, setSpeakingId] = useState(null);
+
+      // Reporte Ciudadano
+      const [reportType, setReportType] = useState('Bache en vía');
+      const [reportLocation, setReportLocation] = useState('Bulevar Los Próceres, frente a Torre Cuscatlán');
+      const [reportDescription, setReportDescription] = useState('');
+      const [hasPhoto, setHasPhoto] = useState(false);
+      const [submittedReports, setSubmittedReports] = useState([
+        {
+          folio: 'FOV-2026-8492',
+          type: 'Cuneta obstruida',
+          location: 'Carretera a Comalapa, Km 14',
+          status: 'Cuadrilla asignada',
+          date: 'Hoy, 08:15 AM'
+        }
+      ]);
+      const [lastFolioToast, setLastFolioToast] = useState(null);
+
+      // Obras y Vialidad
+      const [activeProjectIdx, setActiveProjectIdx] = useState(0);
+      const [sliderPosition, setSliderPosition] = useState(50);
+
+      // Simulador Panel FOVIAL
+      const [newAlertCorridor, setNewAlertCorridor] = useState('Carretera a Los Chorros (CA-1W)');
+      const [newAlertZone, setNewAlertZone] = useState('Sector La Pedrera');
+      const [newAlertSeverity, setNewAlertSeverity] = useState('red');
+      const [newAlertTitle, setNewAlertTitle] = useState('');
+      const [newAlertAltRoute, setNewAlertAltRoute] = useState('Bulevar Constitución / Quezaltepeque');
+      const [newAlertBusRoute, setNewAlertBusRoute] = useState('Ruta 168');
+      const [newAlertBusStop, setNewAlertBusStop] = useState('Pasarela Las Delicias, a 150 m al oriente, frente a Gasolinera Uno');
+      const [newAlertMaxHeight, setNewAlertMaxHeight] = useState('4.20 m libres');
+      const [adminSuccessBanner, setAdminSuccessBanner] = useState(false);
+
+      // Toast de acción directa
+      const [actionFeedback, setActionFeedback] = useState(null);
+
+      const triggerActionFeedback = (title, message) => {
+        setActionFeedback({ title, message });
+        setTimeout(() => setActionFeedback(null), 4000);
+      };
+
+      const handleSpeakBulletin = (alertItem) => {
+        if (speakingId === alertItem.id) {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          setSpeakingId(null);
+          return;
+        }
+
+        setSpeakingId(alertItem.id);
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(alertItem.heavySpecs.voiceBulletin);
+          utterance.lang = 'es-ES';
+          utterance.rate = 0.98;
+          utterance.onend = () => setSpeakingId(null);
+          utterance.onerror = () => setSpeakingId(null);
+          window.speechSynthesis.speak(utterance);
+        } else {
+          setTimeout(() => setSpeakingId(null), 5000);
+        }
+      };
+
+      const sanitizeStopReference = (rawText) => {
+        return rawText.replace(/^parada\s+provisional\s*:?\s*/i, '').trim();
+      };
+
+      const filteredAlerts = alerts.filter((item) => {
+        if (selectedMapPinId && item.id !== selectedMapPinId) return false;
+        if (profile === 'public' && selectedBusRoute !== 'Todas') {
+          return item.affectedRoutes.includes(selectedBusRoute);
+        }
+        return true;
+      });
+
+      const handleReportSubmit = (e) => {
+        e.preventDefault();
+        const randomNum = Math.floor(8500 + Math.random() * 1400);
+        const newFolio = `FOV-2026-${randomNum}`;
+        const newEntry = {
+          folio: newFolio,
+          type: reportType,
+          location: reportLocation || 'Ubicación GPS verificada',
+          status: 'Recibido en Centro Monitoreo',
+          date: 'Justo ahora'
+        };
+        setSubmittedReports([newEntry, ...submittedReports]);
+        setLastFolioToast(newFolio);
+        setReportDescription('');
+        setHasPhoto(false);
+        setTimeout(() => setLastFolioToast(null), 6000);
+      };
+
+      const handleAdminPublish = (e) => {
+        e.preventDefault();
+        const cleanStopText =
+          sanitizeStopReference(newAlertBusStop) ||
+          'Pasarela principal del corredor, a 100 m al norte, frente a estación de servicio.';
+
+        const corridorCoords = {
+          'Carretera a Los Chorros (CA-1W)': { x: 255, y: 235 },
+          'Corredor Quezaltepeque – San Juan Opico – Ciudad Arce': { x: 215, y: 145 },
+          'Soyapango – Bulevar del Ejército': { x: 475, y: 245 },
+          'Bulevar Constitución y Paseo General Escalón': { x: 365, y: 220 },
+          'Autopista a Comalapa (RN-5)': { x: 428, y: 295 },
+          'Kilo 5 – Puerto de Acajutla (CA-2)': { x: 165, y: 315 }
+        };
+
+        const baseCoord = corridorCoords[newAlertCorridor] || { x: 365, y: 250 };
+
+        const createdAlert = {
+          id: `al-${Date.now()}`,
+          corridor: newAlertCorridor,
+          zone: newAlertZone || 'Tramo Central',
+          severity: newAlertSeverity,
+          statusLabel:
+            newAlertSeverity === 'red'
+              ? 'CIERRE TOTAL / EMERGENCIA'
+              : newAlertSeverity === 'amber'
+              ? 'PASO RESTRINGIDO / OBRA ACTIVA'
+              : 'RUTA ALTERNA FLUIDA',
+          title: newAlertTitle || 'Intervención vial activa en corredor prioritario',
+          summary: 'Cuadrillas FOVIAL desplegadas en zona. Siga indicaciones de gestores de tráfico y utilice ruta alterna.',
+          altRoute: newAlertAltRoute || 'Ruta alterna señalizada',
+          schedule: 'Publicado en vivo • Hoy (Avance 15%)',
+          progress: 15,
+          advanceNotice: 'Alerta en tiempo real',
+          affectedRoutes: [newAlertBusRoute, 'Ruta 44'],
+          busStopInfo: cleanStopText,
+          transferDelay: '+20 min estimado',
+          heavySpecs: {
+            maxHeight: newAlertMaxHeight,
+            maxTonnage: '36 Toneladas máx.',
+            turningRadius: 'Usar corredor principal, evitar vías residenciales.',
+            voiceBulletin: `Alerta en vivo FOVIAL en ${newAlertCorridor}, ${newAlertZone}. ${newAlertTitle || 'Intervención activa'}. Ruta alterna: ${newAlertAltRoute}.`
+          },
+          coords: {
+            x: baseCoord.x + Math.floor(Math.random() * 16 - 8),
+            y: baseCoord.y + Math.floor(Math.random() * 14 - 7)
+          },
+          updatedAt: 'En vivo ahora'
+        };
+
+        setAlerts([createdAlert, ...alerts]);
+        setSelectedMapPinId(null);
+        setAdminSuccessBanner(true);
+        setNewAlertTitle('');
+        setTimeout(() => {
+          setAdminSuccessBanner(false);
+          setViewMode('citizen');
+          setActiveTab('map');
+        }, 1000);
+      };
+
+      const clampOffset = (nextX, nextY, zoomVal) => {
+        const maxPanX = 180 * zoomVal;
+        const maxPanY = 120 * zoomVal;
+        return {
+          x: Math.max(-maxPanX, Math.min(maxPanX, nextX)),
+          y: Math.max(-maxPanY, Math.min(maxPanY, nextY))
+        };
+      };
+
+      const handleZoomStep = (delta) => {
+        setMapZoom((prevZoom) => {
+          const nextZoom = Number(Math.max(0.85, Math.min(2.8, prevZoom + delta)).toFixed(2));
+          setMapOffset((prevOff) => clampOffset(prevOff.x, prevOff.y, nextZoom));
+          return nextZoom;
+        });
+      };
+
+      const handleResetMapView = () => {
+        setMapZoom(1);
+        setMapOffset({ x: 0, y: 0 });
+      };
+
+      const handleMapPointerDown = (e) => {
+        if (e.target.closest('button')) return;
+        setIsDraggingMap(true);
+        setHasDragged(false);
+        setDragStart({
+          x: e.clientX - mapOffset.x,
+          y: e.clientY - mapOffset.y
+        });
+      };
+
+      const handleMapPointerMove = (e) => {
+        if (!isDraggingMap) return;
+        const rawX = e.clientX - dragStart.x;
+        const rawY = e.clientY - dragStart.y;
+        if (Math.abs(rawX - mapOffset.x) > 4 || Math.abs(rawY - mapOffset.y) > 4) {
+          setHasDragged(true);
+        }
+        setMapOffset(clampOffset(rawX, rawY, mapZoom));
+      };
+
+      const handleMapPointerUp = () => {
+        setIsDraggingMap(false);
+      };
+
+      const handleMapWheel = (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.2 : -0.2;
+        handleZoomStep(delta);
+      };
+
+      const busRoutesList = ['Todas', 'Ruta 44', 'Ruta 52', 'Ruta 13', 'Ruta 138', 'Ruta 168', 'Ruta 12-L', 'Ruta 2-L'];
+
+      const getSeverityColors = (severity) => {
+        if (severity === 'red') {
+          return {
+            badge: 'bg-red-600 text-white',
+            border: 'border-red-200',
+            text: 'text-red-700',
+            pin: 'bg-red-600 ring-red-300'
+          };
+        }
+        if (severity === 'amber') {
+          return {
+            badge: 'bg-yellow-400 text-[#0F2933]',
+            border: 'border-yellow-300',
+            text: 'text-yellow-800',
+            pin: 'bg-yellow-400 ring-yellow-200 text-[#0F2933]'
+          };
+        }
+        return {
+          badge: 'bg-emerald-600 text-white',
+          border: 'border-emerald-200',
+          text: 'text-emerald-700',
+          pin: 'bg-emerald-600 ring-emerald-200'
+        };
+      };
+
+      return (
+        <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-100 p-2 sm:p-4 font-sans">
+          <div className="w-full max-w-[420px] flex flex-col items-center">
+            {/* Selector compacto superior */}
+            <div className="w-full mb-2.5 flex justify-center">
+              <div className="inline-flex bg-[#0F2933] p-1 rounded-2xl shadow-md border border-slate-300">
+                <button
+                  onClick={() => setViewMode('citizen')}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    viewMode === 'citizen'
+                      ? 'bg-[#F36F21] text-white shadow'
+                      : 'text-slate-200 hover:text-white'
+                  }`}
+                >
+                  <Icon name="Eye" className="w-3.5 h-3.5" />
+                  App Ciudadana
+                </button>
+                <button
+                  onClick={() => setViewMode('admin')}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    viewMode === 'admin'
+                      ? 'bg-emerald-500 text-[#0F2933] shadow'
+                      : 'text-slate-200 hover:text-white'
+                  }`}
+                >
+                  <Icon name="Radio" className="w-3.5 h-3.5" />
+                  Panel FOVIAL (Simulador)
+                </button>
+              </div>
+            </div>
+
+            {/* MARCO MÓVIL */}
+            <div className="w-full bg-[#F4F6F8] rounded-3xl sm:rounded-[2.2rem] shadow-2xl border-4 sm:border-[6px] border-[#0F2933] overflow-hidden flex flex-col h-[84dvh] min-h-[620px] max-h-[820px] relative">
+              {actionFeedback && (
+                <div className="absolute top-16 left-3 right-3 z-50 bg-[#0F2933] text-white p-3.5 rounded-2xl shadow-xl border border-[#F36F21] flex items-start gap-3">
+                  <div className="bg-[#F36F21] p-2 rounded-xl shrink-0">
+                    <Icon name="MessageCircle" className="w-4 h-4 text-white" />
+                  </div>
+                  <div className="flex-1 text-xs">
+                    <p className="font-bold text-[#F36F21]">{actionFeedback.title}</p>
+                    <p className="text-slate-200 mt-0.5 leading-snug">{actionFeedback.message}</p>
+                  </div>
+                  <button onClick={() => setActionFeedback(null)} className="text-slate-400 hover:text-white">
+                    <Icon name="X" className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {viewMode === 'admin' ? (
+                <div className="flex-1 flex flex-col overflow-hidden bg-slate-50">
+                  <div className="bg-[#0F2933] text-white px-5 pt-5 pb-4 shrink-0">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
+                          <Icon name="Radio" className="w-3 h-3" /> Centro de Operaciones Viales
+                        </span>
+                        <h1 className="text-lg font-extrabold mt-1 tracking-tight">
+                          Publicador de Alertas en Vivo
+                        </h1>
+                      </div>
+                      <div className="text-right font-black text-xl tracking-tighter">
+                        <span className="text-white">FO</span>
+                        <span className="text-[#F36F21]">VIAL</span>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-300 mt-1">
+                      Emite alertas segmentadas en tiempo real hacia la aplicación ciudadana.
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleAdminPublish} className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+                    {adminSuccessBanner && (
+                      <div className="bg-emerald-600 text-white p-3 rounded-xl font-bold flex items-center gap-2 shadow">
+                        <Icon name="CheckCircle2" className="w-5 h-5 shrink-0" />
+                        ¡Alerta publicada! Actualizando App Ciudadana...
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="block font-bold text-[#0F2933] mb-1">1. Corredor Vial</label>
+                      <select
+                        value={newAlertCorridor}
+                        onChange={(e) => setNewAlertCorridor(e.target.value)}
+                        className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-medium text-[#0F2933]"
+                      >
+                        <option>Carretera a Los Chorros (CA-1W)</option>
+                        <option>Corredor Quezaltepeque – San Juan Opico – Ciudad Arce</option>
+                        <option>Soyapango – Bulevar del Ejército</option>
+                        <option>Bulevar Constitución y Paseo General Escalón</option>
+                        <option>Autopista a Comalapa (RN-5)</option>
+                        <option>Kilo 5 – Puerto de Acajutla (CA-2)</option>
+                      </select>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block font-bold text-[#0F2933] mb-1">2. Tramo Exacto</label>
+                        <input
+                          type="text"
+                          value={newAlertZone}
+                          onChange={(e) => setNewAlertZone(e.target.value)}
+                          placeholder="Ej. Km 18, La Pedrera"
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-[#0F2933]"
+                          required
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-[#0F2933] mb-1">3. Código de Color</label>
+                        <select
+                          value={newAlertSeverity}
+                          onChange={(e) => setNewAlertSeverity(e.target.value)}
+                          className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-bold text-[#0F2933]"
+                        >
+                          <option value="red">🔴 Rojo (Cierre Total)</option>
+                          <option value="amber">🟡 Amarillo (Paso Restringido)</option>
+                          <option value="green">🟢 Verde (Ruta Alterna Fluida)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-[#0F2933] mb-1">4. Titular Breve</label>
+                      <input
+                        type="text"
+                        value={newAlertTitle}
+                        onChange={(e) => setNewAlertTitle(e.target.value)}
+                        placeholder="Ej. Cierre preventivo por estabilización de talud"
+                        className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-[#0F2933]"
+                        required
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-[#0F2933] mb-1">5. Ruta Alterna Habilitada (Verde)</label>
+                      <input
+                        type="text"
+                        value={newAlertAltRoute}
+                        onChange={(e) => setNewAlertAltRoute(e.target.value)}
+                        placeholder="Ej. Bulevar Constitución / Quezaltepeque"
+                        className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-[#0F2933]"
+                        required
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <label className="block font-bold text-[#0F2933] mb-1">6. Ruta Bus</label>
+                        <select
+                          value={newAlertBusRoute}
+                          onChange={(e) => setNewAlertBusRoute(e.target.value)}
+                          className="w-full bg-white border border-slate-300 rounded-xl px-2 py-2 font-bold text-[#0F2933]"
+                        >
+                          <option>Ruta 168</option>
+                          <option>Ruta 44</option>
+                          <option>Ruta 52</option>
+                          <option>Ruta 13</option>
+                          <option>Ruta 138</option>
+                          <option>Ruta 12-L</option>
+                          <option>Ruta 2-L</option>
+                        </select>
+                      </div>
+                      <div className="col-span-2">
+                        <label className="block font-bold text-[#0F2933] mb-1">Ubicación Parada Provisional</label>
+                        <input
+                          type="text"
+                          value={newAlertBusStop}
+                          onChange={(e) => setNewAlertBusStop(e.target.value)}
+                          placeholder="Ubicación, distancia y referencia"
+                          className="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-[#0F2933]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-[#0F2933] mb-1">7. Altura Libre (Carga Pesada)</label>
+                      <input
+                        type="text"
+                        value={newAlertMaxHeight}
+                        onChange={(e) => setNewAlertMaxHeight(e.target.value)}
+                        placeholder="Ej. 4.20 m libres"
+                        className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-[#0F2933]"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full bg-[#F36F21] hover:bg-[#d95d16] text-white font-extrabold py-3 rounded-xl shadow-md flex items-center justify-center gap-2 text-xs transition-colors mt-2"
+                    >
+                      <Icon name="PlusCircle" className="w-4 h-4" />
+                      Publicar Alerta en Tiempo Real
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <>
+                  <header className="bg-[#0F2933] text-white px-4 pt-4 pb-3 shrink-0 shadow-md z-20">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <div className="font-black text-2xl tracking-tighter leading-none">
+                          <span className="text-white">FO</span>
+                          <span className="text-[#F36F21]">VIAL</span>
+                        </div>
+                        <span className="text-[10px] font-bold bg-white/10 text-slate-200 px-2 py-0.5 rounded-full">
+                          En Ruta SV
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={() => setActiveTab('direct')}
+                        className="bg-[#25D366] hover:bg-[#1fb858] text-[#0F2933] text-[11px] font-extrabold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm transition-transform active:scale-95"
+                      >
+                        <Icon name="MessageCircle" className="w-3.5 h-3.5" />
+                        #HolaFOVIAL
+                      </button>
+                    </div>
+
+                    {activeTab === 'map' && (
+                      <div className="grid grid-cols-3 gap-1.5 bg-[#091b22] p-1 rounded-xl">
+                        <button
+                          onClick={() => setProfile('public')}
+                          className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all ${
+                            profile === 'public'
+                              ? 'bg-[#F36F21] text-white shadow'
+                              : 'text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          <Icon name="Bus" className="w-3.5 h-3.5" />
+                          <span>Bus (78%)</span>
+                        </button>
+
+                        <button
+                          onClick={() => setProfile('private')}
+                          className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all ${
+                            profile === 'private'
+                              ? 'bg-[#F36F21] text-white shadow'
+                              : 'text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          <Icon name="Car" className="w-3.5 h-3.5" />
+                          <span>Auto (21%)</span>
+                        </button>
+
+                        <button
+                          onClick={() => setProfile('heavy')}
+                          className={`flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-bold transition-all ${
+                            profile === 'heavy'
+                              ? 'bg-[#F36F21] text-white shadow'
+                              : 'text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          <Icon name="Truck" className="w-3.5 h-3.5" />
+                          <span>Pesado (1%)</span>
+                        </button>
+                      </div>
+                    )}
+                  </header>
+
+                  <main className="flex-1 overflow-y-auto">
+                    {activeTab === 'map' && (
+                      <div className="p-3.5 space-y-3.5">
+                        {profile === 'public' && (
+                          <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-extrabold text-[#0F2933] flex items-center gap-1.5">
+                                <Icon name="Bus" className="w-3.5 h-3.5 text-[#F36F21]" />
+                                Filtra tu ruta de autobús:
+                              </span>
+                              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                                Aviso 1h antes
+                              </span>
+                            </div>
+                            <div className="flex gap-1.5 overflow-x-auto pb-1">
+                              {busRoutesList.map((route) => (
+                                <button
+                                  key={route}
+                                  onClick={() => setSelectedBusRoute(route)}
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 transition-colors ${
+                                    selectedBusRoute === route
+                                      ? 'bg-[#0F2933] text-white'
+                                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                  }`}
+                                >
+                                  {route}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {profile === 'private' && (
+                          <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-extrabold text-[#0F2933] flex items-center gap-1.5">
+                                <Icon name="Clock" className="w-3.5 h-3.5 text-[#F36F21]" />
+                                Carriles Reversibles Hoy
+                              </span>
+                              <span className="text-[10px] font-bold text-[#F36F21]">Lectura 3 seg</span>
+                            </div>
+                            <div className="space-y-1.5">
+                              {REVERSIBLE_LANES.map((lane, i) => (
+                                <div key={i} className="bg-slate-50 rounded-xl p-2 border border-slate-100 text-[10px]">
+                                  <div className="flex justify-between font-extrabold text-[#0F2933]">
+                                    <span>{lane.road}</span>
+                                    <span className="text-emerald-700">{lane.activeNow}</span>
+                                  </div>
+                                  <p className="text-slate-600 mt-0.5">AM: {lane.morning}</p>
+                                  <p className="text-slate-600">PM: {lane.afternoon}</p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {profile === 'heavy' && (
+                          <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs space-y-2.5">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <span className="text-[11px] font-extrabold text-[#0F2933] block">
+                                  Modo Carga Pesada Offline
+                                </span>
+                                <span className="text-[10px] text-slate-500">
+                                  Sync madrugada 04:30 AM • Sin uso manual en ruta
+                                </span>
+                              </div>
+                              <button
+                                onClick={() => setOfflineMode(!offlineMode)}
+                                className={`px-2.5 py-1 rounded-xl text-[10px] font-extrabold flex items-center gap-1 transition-colors ${
+                                  offlineMode
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                    : 'bg-slate-100 text-slate-600'
+                                }`}
+                              >
+                                <Icon name={offlineMode ? "WifiOff" : "Wifi"} className="w-3 h-3" />
+                                {offlineMode ? 'Offline Listo' : 'En Línea'}
+                              </button>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-1.5">
+                              {CUSTOMS_STATUS.map((c, idx) => (
+                                <div key={idx} className={`${c.bgLight} rounded-xl p-2 border border-slate-200/70`}>
+                                  <p className="text-[9px] font-bold text-[#0F2933] leading-tight line-clamp-2">{c.name}</p>
+                                  <p className={`text-xs font-black mt-1 ${c.text}`}>{c.waitTime}</p>
+                                  <span className="text-[9px] font-semibold text-slate-600">{c.status}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* MAPA ESQUEMÁTICO */}
+                        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                          <div className="px-3 py-2 bg-[#0F2933] text-white flex items-center justify-between">
+                            <span className="text-xs font-extrabold flex items-center gap-1.5">
+                              <Icon name="MapPin" className="w-3.5 h-3.5 text-[#F36F21]" />
+                              Mapa Vial Esquemático
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[10px] font-bold bg-white/10 text-slate-200 px-2 py-0.5 rounded-md">
+                                {Math.round(mapZoom * 100)}%
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setIsMapExpanded(!isMapExpanded)}
+                                className="bg-[#F36F21] hover:bg-[#d95d16] text-white text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 transition-colors"
+                              >
+                                <Icon name={isMapExpanded ? "Minimize2" : "Maximize2"} className="w-3 h-3" />
+                                {isMapExpanded ? 'Reducir' : 'Ampliar'}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div
+                            onPointerDown={handleMapPointerDown}
+                            onPointerMove={handleMapPointerMove}
+                            onPointerUp={handleMapPointerUp}
+                            onPointerLeave={handleMapPointerUp}
+                            onWheel={handleMapWheel}
+                            className={`relative w-full bg-[#eef2f6] select-none overflow-hidden touch-none transition-[height] duration-300 ${
+                              isMapExpanded ? 'h-[360px]' : 'h-[245px]'
+                            } ${isDraggingMap ? 'cursor-grabbing' : 'cursor-grab'}`}
+                          >
+                            <div
+                              style={{
+                                transform: `translate(${mapOffset.x}px, ${mapOffset.y}px) scale(${mapZoom})`,
+                                transformOrigin: 'center center',
+                                transition: isDraggingMap ? 'none' : 'transform 0.2s ease-out'
+                              }}
+                              className="w-full h-full flex items-center justify-center"
+                            >
+                              <svg
+                                viewBox="115 95 445 270"
+                                preserveAspectRatio="xMidYMid meet"
+                                className="w-full h-full"
+                              >
+                                <defs>
+                                  <filter id="pinShadow" x="-30%" y="-30%" width="160%" height="160%">
+                                    <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#0F2933" floodOpacity="0.35" />
+                                  </filter>
+                                  <filter id="labelShadow" x="-10%" y="-10%" width="120%" height="120%">
+                                    <feDropShadow dx="0" dy="1" stdDeviation="1.5" floodColor="#0F2933" floodOpacity="0.15" />
+                                  </filter>
+                                </defs>
+
+                                <rect x="0" y="0" width="760" height="480" fill="#eef2f6" />
+                                <path d="M 0 338 Q 280 334, 760 342 L 760 480 L 0 480 Z" fill="#dbeafe" />
+
+                                <g fill="none" stroke="#FFFFFF" strokeWidth="16" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M 135 145 L 215 145 L 315 145 L 375 185" />
+                                  <path d="M 215 145 L 255 235 L 315 250" />
+                                  <path d="M 375 185 L 365 220 L 365 250" />
+                                  <path d="M 315 250 L 365 250 L 415 250" />
+                                  <path d="M 415 250 L 475 245 L 548 240" />
+                                  <path d="M 315 250 L 315 320" />
+                                  <path d="M 415 250 L 435 320" />
+                                  <path d="M 125 315 L 165 315 L 315 320 L 435 320 L 548 320" />
+                                </g>
+
+                                <path d="M 125 315 L 165 315 L 315 320 L 435 320 L 548 320" fill="none" stroke="#10B981" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M 135 145 L 215 145 L 315 145 L 375 185" fill="none" stroke="#FACC15" strokeWidth="10.5" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M 215 145 L 255 235 L 315 250" fill="none" stroke="#EF4444" strokeWidth="11.5" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M 375 185 L 365 220 L 365 250" fill="none" stroke="#EF4444" strokeWidth="10.5" strokeLinecap="round" strokeLinejoin="round" />
+                                <path d="M 315 250 L 365 250 L 415 250" fill="none" stroke="#0F2933" strokeWidth="9.5" strokeLinecap="round" />
+                                <path d="M 415 250 L 475 245 L 548 240" fill="none" stroke="#FACC15" strokeWidth="10.5" strokeLinecap="round" />
+                                <path d="M 315 250 L 315 320" fill="none" stroke="#10B981" strokeWidth="9.5" strokeLinecap="round" />
+                                <path d="M 415 250 L 435 320" fill="none" stroke="#10B981" strokeWidth="10" strokeLinecap="round" />
+                                <path
+                                  d="M 215 145 Q 290 175, 365 205"
+                                  fill="none"
+                                  stroke="#059669"
+                                  strokeWidth="6.5"
+                                  strokeDasharray="10 7"
+                                  strokeLinecap="round"
+                                  className="animate-alt-route"
+                                />
+
+                                <g filter="url(#labelShadow)">
+                                  <rect x="148" y="108" width="194" height="22" rx="6" fill="#FFFFFF" stroke="#EAB308" strokeWidth="1.5" />
+                                  <text x="245" y="123" textAnchor="middle" fill="#0F2933" fontSize="11" fontWeight="800">
+                                    Quezaltepeque – Opico – Arce
+                                  </text>
+                                </g>
+                                <g filter="url(#labelShadow)">
+                                  <rect x="236" y="162" width="118" height="20" rx="6" fill="#059669" />
+                                  <text x="295" y="176" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="800">
+                                    Alterna: Boquerón
+                                  </text>
+                                </g>
+                                <g filter="url(#labelShadow)">
+                                  <rect x="125" y="214" width="112" height="22" rx="6" fill="#FFFFFF" stroke="#EF4444" strokeWidth="1.5" />
+                                  <text x="181" y="229" textAnchor="middle" fill="#B91C1C" fontSize="11" fontWeight="900">
+                                    Los Chorros CA-1W
+                                  </text>
+                                </g>
+                                <g filter="url(#labelShadow)">
+                                  <rect x="382" y="196" width="116" height="22" rx="6" fill="#FFFFFF" stroke="#EF4444" strokeWidth="1.5" />
+                                  <text x="440" y="211" textAnchor="middle" fill="#B91C1C" fontSize="11" fontWeight="800">
+                                    Blvd. Constitución
+                                  </text>
+                                </g>
+                                <g filter="url(#labelShadow)">
+                                  <rect x="432" y="260" width="118" height="22" rx="6" fill="#FFFFFF" stroke="#EAB308" strokeWidth="1.5" />
+                                  <text x="491" y="275" textAnchor="middle" fill="#0F2933" fontSize="10.5" fontWeight="800">
+                                    Soyapango / Ejército
+                                  </text>
+                                </g>
+                                <g filter="url(#labelShadow)">
+                                  <rect x="442" y="290" width="108" height="20" rx="6" fill="#FFFFFF" stroke="#10B981" strokeWidth="1.5" />
+                                  <text x="496" y="304" textAnchor="middle" fill="#047857" fontSize="10.5" fontWeight="800">
+                                    Auto. Comalapa
+                                  </text>
+                                </g>
+                                <g filter="url(#labelShadow)">
+                                  <rect x="145" y="334" width="196" height="22" rx="6" fill="#FFFFFF" stroke="#10B981" strokeWidth="1.5" />
+                                  <text x="243" y="349" textAnchor="middle" fill="#047857" fontSize="11" fontWeight="800">
+                                    CA-2 • Kilo 5 – Acajutla – Litoral
+                                  </text>
+                                </g>
+
+                                {[
+                                  { x: 215, y: 145, label: 'Claudia Lars', dx: -44, dy: 18 },
+                                  { x: 315, y: 250, label: 'Santa Tecla', dx: -36, dy: 19 },
+                                  { x: 415, y: 250, label: 'San Salvador', dx: -10, dy: -14 }
+                                ].map((node, i) => (
+                                  <g key={i}>
+                                    <circle cx={node.x} cy={node.y} r="6.5" fill="#FFFFFF" stroke="#0F2933" strokeWidth="3" />
+                                    <text x={node.x + node.dx} y={node.y + node.dy} fill="#0F2933" fontSize="11.5" fontWeight="900">
+                                      {node.label}
+                                    </text>
+                                  </g>
+                                ))}
+
+                                {alerts.map((item) => {
+                                  const isPinned = selectedMapPinId === item.id;
+                                  const fillHex =
+                                    item.severity === 'red'
+                                      ? '#DC2626'
+                                      : item.severity === 'amber'
+                                      ? '#FACC15'
+                                      : '#059669';
+                                  return (
+                                    <g
+                                      key={item.id}
+                                      transform={`translate(${item.coords.x}, ${item.coords.y})`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (hasDragged) return;
+                                        setSelectedMapPinId(isPinned ? null : item.id);
+                                        setSelectedAlert(item);
+                                      }}
+                                      className="cursor-pointer"
+                                      filter="url(#pinShadow)"
+                                    >
+                                      <circle r={isPinned ? '24' : '18'} fill={fillHex} fillOpacity={isPinned ? '0.35' : '0.22'} />
+                                      <circle r={isPinned ? '15.5' : '13'} fill={fillHex} stroke="#FFFFFF" strokeWidth="3" />
+                                      <text
+                                        y="4.5"
+                                        textAnchor="middle"
+                                        fill={item.severity === 'amber' ? '#0F2933' : '#FFFFFF'}
+                                        fontSize="13.5"
+                                        fontWeight="900"
+                                      >
+                                        !
+                                      </text>
+                                    </g>
+                                  );
+                                })}
+                              </svg>
+                            </div>
+
+                            <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5 z-20">
+                              <button
+                                type="button"
+                                onClick={() => handleZoomStep(0.25)}
+                                className="w-8 h-8 bg-white/95 hover:bg-white text-[#0F2933] rounded-xl shadow-md border border-slate-300 flex items-center justify-center active:scale-95"
+                                title="Acercar (+)"
+                              >
+                                <Icon name="ZoomIn" className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleZoomStep(-0.25)}
+                                className="w-8 h-8 bg-white/95 hover:bg-white text-[#0F2933] rounded-xl shadow-md border border-slate-300 flex items-center justify-center active:scale-95"
+                                title="Alejar (-)"
+                              >
+                                <Icon name="ZoomOut" className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleResetMapView}
+                                className="w-8 h-8 bg-[#0F2933] hover:bg-[#193d4b] text-white rounded-xl shadow-md border border-slate-700 flex items-center justify-center active:scale-95"
+                                title="Centrar mapa"
+                              >
+                                <Icon name="RotateCcw" className="w-3.5 h-3.5 text-[#F36F21]" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="px-3 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[10px] font-extrabold">
+                            <span className="flex items-center gap-1.5 text-red-700">
+                              <span className="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+                              Rojo: Cierre / Bloqueo
+                            </span>
+                            <span className="flex items-center gap-1.5 text-yellow-800">
+                              <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 border border-yellow-600"></span>
+                              Amarillo: Obra / Lento
+                            </span>
+                            <span className="flex items-center gap-1.5 text-emerald-700">
+                              <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                              Verde: Alterna / Fluida
+                            </span>
+                          </div>
+
+                          {selectedMapPinId && (
+                            <div className="bg-orange-50 px-3 py-1.5 border-t border-orange-200 flex items-center justify-between text-[11px]">
+                              <span className="font-bold text-[#0F2933]">Filtrando tramo seleccionado en mapa</span>
+                              <button
+                                onClick={() => setSelectedMapPinId(null)}
+                                className="text-[#F36F21] font-extrabold underline"
+                              >
+                                Ver todos
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* BURBUJAS DE ALERTAS ACTIVAS */}
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between px-1">
+                            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                              Alertas Activas ({filteredAlerts.length})
+                            </h2>
+                            <span className="text-[11px] font-semibold text-[#F36F21]">
+                              {profile === 'public'
+                                ? `Filtro: ${selectedBusRoute}`
+                                : profile === 'private'
+                                ? 'Avance y Desvíos'
+                                : 'Modo Carga Pesada'}
+                            </span>
+                          </div>
+
+                          {filteredAlerts.map((item) => {
+                            const colors = getSeverityColors(item.severity);
+                            return (
+                              <div
+                                key={item.id}
+                                onClick={() => setSelectedAlert(item)}
+                                className={`bg-white rounded-2xl p-3.5 border ${colors.border} shadow-sm hover:shadow-md transition-all cursor-pointer`}
+                              >
+                                <div className="flex items-center justify-between gap-2 mb-1.5">
+                                  <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md ${colors.badge}`}>
+                                    {item.statusLabel}
+                                  </span>
+                                  <span className="text-[10px] text-slate-400 font-medium">{item.updatedAt}</span>
+                                </div>
+
+                                <h3 className="text-sm font-extrabold text-[#0F2933] leading-snug">
+                                  {item.corridor}
+                                </h3>
+                                <p className="text-[11px] font-semibold text-slate-500 mb-2">{item.zone}</p>
+
+                                {profile === 'public' && (
+                                  <div className="bg-orange-50/90 border border-orange-200 rounded-xl p-2.5 space-y-1.5 text-xs">
+                                    <div className="flex flex-wrap items-center gap-1">
+                                      <span className="font-bold text-[#0F2933] text-[11px]">Rutas:</span>
+                                      {item.affectedRoutes.map((r) => (
+                                        <span
+                                          key={r}
+                                          className="bg-[#0F2933] text-white text-[10px] font-bold px-2 py-0.5 rounded-md"
+                                        >
+                                          {r}
+                                        </span>
+                                      ))}
+                                      <span className="ml-auto text-[10px] font-bold text-[#F36F21]">
+                                        {item.transferDelay}
+                                      </span>
+                                    </div>
+                                    <p className="text-[11px] text-slate-800 leading-snug">
+                                      <strong className="text-[#0F2933]">📍 Parada provisional:</strong> {item.busStopInfo}
+                                    </p>
+                                  </div>
+                                )}
+
+                                {profile === 'private' && (
+                                  <div className="space-y-2 text-xs">
+                                    <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2 flex items-center gap-2">
+                                      <Icon name="Navigation" className="w-4 h-4 text-emerald-700" />
+                                      <div className="text-[11px]">
+                                        <span className="font-bold text-emerald-800 block">RUTA ALTERNA (VERDE):</span>
+                                        <span className="text-emerald-900">{item.altRoute}</span>
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <div className="flex justify-between text-[10px] font-bold text-slate-600 mb-1">
+                                        <span>{item.schedule}</span>
+                                        <span className="text-[#F36F21]">{item.progress}%</span>
+                                      </div>
+                                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                        <div
+                                          className="h-full bg-[#F36F21] rounded-full"
+                                          style={{ width: `${item.progress}%` }}
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {profile === 'heavy' && (
+                                  <div className="space-y-2 text-xs">
+                                    <div className="grid grid-cols-2 gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200 text-[11px]">
+                                      <div>
+                                        <span className="text-slate-400 block text-[10px]">Altura Libre</span>
+                                        <strong className="text-[#0F2933]">{item.heavySpecs.maxHeight}</strong>
+                                      </div>
+                                      <div>
+                                        <span className="text-slate-400 block text-[10px]">Tonelaje Máx.</span>
+                                        <strong className="text-[#0F2933]">{item.heavySpecs.maxTonnage}</strong>
+                                      </div>
+                                    </div>
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleSpeakBulletin(item);
+                                      }}
+                                      className={`w-full py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors ${
+                                        speakingId === item.id
+                                          ? 'bg-red-600 text-white animate-pulse'
+                                          : 'bg-[#0F2933] text-white hover:bg-[#193f4e]'
+                                      }`}
+                                    >
+                                      <Icon name={speakingId === item.id ? "VolumeX" : "Volume2"} className="w-4 h-4 text-[#F36F21]" />
+                                      {speakingId === item.id ? 'Detener Lectura por Voz' : 'Escuchar Boletín por Voz'}
+                                    </button>
+                                  </div>
+                                )}
+
+                                <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-[#F36F21]">
+                                  <span>Ver detalles completos y contacto</span>
+                                  <Icon name="ChevronRight" className="w-4 h-4" />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {activeTab === 'report' && (
+                      <div className="p-4 space-y-4">
+                        <FovialitoMascot
+                          className="w-20 h-20 shrink-0"
+                          message="¡Tu reporte nos ayuda a actuar más rápido! Envía la ubicación exacta y recibe tu folio oficial."
+                        />
+
+                        {lastFolioToast && (
+                          <div className="bg-emerald-600 text-white p-3.5 rounded-2xl shadow-md space-y-1">
+                            <div className="flex items-center gap-2 font-extrabold text-sm">
+                              <Icon name="CheckCircle2" className="w-5 h-5" />
+                              ¡Reporte registrado con éxito!
+                            </div>
+                            <p className="text-xs text-emerald-100">
+                              Folio verificable: <strong className="bg-white text-emerald-900 px-2 py-0.5 rounded">{lastFolioToast}</strong>
+                            </p>
+                          </div>
+                        )}
+
+                        <form onSubmit={handleReportSubmit} className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3 text-xs">
+                          <h2 className="text-sm font-extrabold text-[#0F2933]">Nuevo Reporte Ciudadano</h2>
+
+                          <div>
+                            <label className="block font-bold text-slate-700 mb-1">Tipo de incidencia</label>
+                            <select
+                              value={reportType}
+                              onChange={(e) => setReportType(e.target.value)}
+                              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold text-[#0F2933]"
+                            >
+                              <option>Bache en vía</option>
+                              <option>Árbol caído</option>
+                              <option>Derrame de aceite</option>
+                              <option>Cuneta obstruida</option>
+                              <option>Señalización dañada</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block font-bold text-slate-700 mb-1">Ubicación / Punto de referencia</label>
+                            <div className="flex gap-1.5">
+                              <input
+                                type="text"
+                                value={reportLocation}
+                                onChange={(e) => setReportLocation(e.target.value)}
+                                className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[#0F2933]"
+                                required
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setReportLocation('GPS: Carretera Panamericana Km 11, Santa Tecla')}
+                                className="bg-[#0F2933] text-white px-3 rounded-xl font-bold flex items-center gap-1 shrink-0"
+                              >
+                                <Icon name="MapPin" className="w-3.5 h-3.5 text-[#F36F21]" />
+                                GPS
+                              </button>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block font-bold text-slate-700 mb-1">Breve descripción (Opcional)</label>
+                            <textarea
+                              rows="2"
+                              value={reportDescription}
+                              onChange={(e) => setReportDescription(e.target.value)}
+                              placeholder="Ej. Bache profundo en carril derecho antes de la pasarela..."
+                              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-[#0F2933]"
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setHasPhoto(!hasPhoto)}
+                              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold border transition-colors ${
+                                hasPhoto
+                                  ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                                  : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
+                              }`}
+                            >
+                              <Icon name="Camera" className="w-4 h-4" />
+                              {hasPhoto ? 'Foto cargada ✓' : 'Subir foto'}
+                            </button>
+
+                            <button
+                              type="submit"
+                              className="bg-[#F36F21] hover:bg-[#d95d16] text-white font-extrabold px-5 py-2.5 rounded-xl shadow flex items-center gap-1.5"
+                            >
+                              <Icon name="Send" className="w-3.5 h-3.5" />
+                              Enviar Reporte
+                            </button>
+                          </div>
+                        </form>
+
+                        <div className="space-y-2">
+                          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">
+                            Seguimiento de Folios ({submittedReports.length})
+                          </h3>
+                          {submittedReports.map((rep, idx) => (
+                            <div key={idx} className="bg-white rounded-2xl p-3 border border-slate-200 flex items-center justify-between text-xs">
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="font-extrabold text-[#F36F21]">{rep.folio}</span>
+                                  <span className="text-[10px] text-slate-400">{rep.date}</span>
+                                </div>
+                                <p className="font-bold text-[#0F2933] mt-0.5">{rep.type}</p>
+                                <p className="text-[11px] text-slate-500">{rep.location}</p>
+                              </div>
+                              <span className="bg-yellow-100 text-yellow-800 text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0">
+                                {rep.status}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {activeTab === 'works' && (
+                      <div className="p-4 space-y-4">
+                        <div className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-extrabold text-[#0F2933] flex items-center gap-1.5">
+                              <Icon name="Layers" className="w-4 h-4 text-[#F36F21]" />
+                              Comparador: Antes y Después
+                            </span>
+                            <div className="flex gap-1">
+                              {BEFORE_AFTER_PROJECTS.map((proj, i) => (
+                                <button
+                                  key={proj.id}
+                                  onClick={() => setActiveProjectIdx(i)}
+                                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                                    activeProjectIdx === i
+                                      ? 'bg-[#0F2933] text-white'
+                                      : 'bg-slate-100 text-slate-600'
+                                  }`}
+                                >
+                                  Obra {i + 1}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {(() => {
+                            const proj = BEFORE_AFTER_PROJECTS[activeProjectIdx];
+                            const isDrainageWork = proj.id === 'ba-2';
+                            return (
+                              <div className="space-y-2.5">
+                                <div>
+                                  <h3 className="text-sm font-extrabold text-[#0F2933]">{proj.title}</h3>
+                                  <p className="text-[11px] text-slate-500">{proj.location} • {proj.date}</p>
+                                </div>
+
+                                <div
+                                  onPointerMove={(e) => {
+                                    if (e.buttons !== 1 && e.pointerType === 'mouse') return;
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    const pct = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+                                    setSliderPosition(Math.max(0, Math.min(100, pct)));
+                                  }}
+                                  onPointerDown={(e) => {
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    const pct = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+                                    setSliderPosition(Math.max(0, Math.min(100, pct)));
+                                  }}
+                                  className="relative h-56 rounded-xl overflow-hidden border border-slate-300 select-none cursor-ew-resize touch-none"
+                                >
+                                  <div
+                                    className={`absolute inset-0 bg-gradient-to-br ${
+                                      isDrainageWork
+                                        ? 'from-sky-50 via-teal-50 to-emerald-50'
+                                        : 'from-slate-100 via-slate-200 to-slate-100'
+                                    } p-3 flex flex-col justify-between text-[#0F2933]`}
+                                  >
+                                    <div className="flex justify-end">
+                                      <span className="bg-emerald-600 text-white font-extrabold text-[10px] px-2.5 py-0.5 rounded shadow-xs">
+                                        DESPUÉS
+                                      </span>
+                                    </div>
+
+                                    {isDrainageWork ? (
+                                      <div className="my-auto w-full">
+                                        <svg viewBox="0 0 320 96" className="w-full h-28 rounded-lg overflow-hidden border border-emerald-300 bg-slate-900 shadow-xs">
+                                          <rect x="0" y="0" width="320" height="16" fill="#16A34A" />
+                                          <rect x="0" y="16" width="320" height="28" fill="#E2E8F0" />
+                                          <rect x="0" y="21" width="320" height="18" fill="#0EA5E9" />
+                                          <path d="M 24 30 Q 44 25 64 30 T 104 30 M 148 30 Q 168 25 188 30 T 228 30" stroke="#E0F2FE" strokeWidth="3" strokeLinecap="round" fill="none" />
+                                          <rect x="0" y="44" width="320" height="52" fill="#1E293B" />
+                                          <line x1="0" y1="47" x2="320" y2="47" stroke="#FACC15" strokeWidth="3" />
+                                          <line x1="22" y1="71" x2="72" y2="71" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" />
+                                          <line x1="112" y1="71" x2="162" y2="71" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" />
+                                          <line x1="202" y1="71" x2="252" y2="71" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" />
+                                        </svg>
+                                      </div>
+                                    ) : (
+                                      <div className="my-auto w-full">
+                                        <svg viewBox="0 0 320 96" className="w-full h-28 rounded-lg overflow-hidden border border-emerald-300 bg-slate-900 shadow-xs">
+                                          <rect x="0" y="0" width="320" height="12" fill="#64748B" />
+                                          <rect x="0" y="12" width="320" height="72" fill="#1E293B" />
+                                          <line x1="0" y1="16" x2="320" y2="16" stroke="#FFFFFF" strokeWidth="2.5" />
+                                          <line x1="0" y1="80" x2="320" y2="80" stroke="#FFFFFF" strokeWidth="2.5" />
+                                          <line x1="20" y1="48" x2="68" y2="48" stroke="#FACC15" strokeWidth="4.5" strokeLinecap="round" />
+                                          <line x1="102" y1="48" x2="150" y2="48" stroke="#FACC15" strokeWidth="4.5" strokeLinecap="round" />
+                                          <line x1="184" y1="48" x2="232" y2="48" stroke="#FACC15" strokeWidth="4.5" strokeLinecap="round" />
+                                          <line x1="266" y1="48" x2="304" y2="48" stroke="#FACC15" strokeWidth="4.5" strokeLinecap="round" />
+                                          <rect x="0" y="84" width="320" height="12" fill="#64748B" />
+                                        </svg>
+                                      </div>
+                                    )}
+
+                                    <div className="w-full bg-white/95 rounded-lg px-2.5 py-1.5 border border-emerald-300">
+                                      <p className="text-[11px] font-semibold text-[#0F2933] leading-snug">
+                                        {proj.afterDesc}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <div
+                                    style={{ clipPath: `inset(0 ${100 - sliderPosition}% 0 0)` }}
+                                    className={`absolute inset-0 bg-gradient-to-br ${
+                                      isDrainageWork
+                                        ? 'from-amber-50 via-stone-100 to-slate-200'
+                                        : 'from-slate-100 via-stone-200 to-slate-200'
+                                    } p-3 flex flex-col justify-between text-[#0F2933]`}
+                                  >
+                                    <div className="flex justify-start">
+                                      <span className="bg-red-600 text-white font-extrabold text-[10px] px-2.5 py-0.5 rounded shadow-xs">
+                                        ANTES
+                                      </span>
+                                    </div>
+
+                                    {isDrainageWork ? (
+                                      <div className="my-auto w-full">
+                                        <svg viewBox="0 0 320 96" className="w-full h-28 rounded-lg overflow-hidden border border-red-300 bg-white shadow-xs">
+                                          <rect x="0" y="0" width="320" height="16" fill="#D97706" fillOpacity="0.28" />
+                                          <rect x="0" y="16" width="320" height="28" fill="#FEF3C7" />
+                                          <ellipse cx="58" cy="30" rx="34" ry="10" fill="#B45309" stroke="#78350F" strokeWidth="2" />
+                                          <ellipse cx="162" cy="29" rx="38" ry="10.5" fill="#92400E" stroke="#451A03" strokeWidth="2" />
+                                          <ellipse cx="264" cy="30" rx="34" ry="10" fill="#B45309" stroke="#78350F" strokeWidth="2" />
+                                          <path d="M 42 22 L 74 37 M 66 20 L 50 39 M 144 21 L 180 37 M 170 20 L 154 39 M 248 22 L 280 37" stroke="#4D7C0F" strokeWidth="3" strokeLinecap="round" />
+                                          <rect x="0" y="44" width="320" height="52" fill="#64748B" />
+                                          <ellipse cx="160" cy="64" rx="68" ry="11" fill="#0284C7" fillOpacity="0.65" />
+                                        </svg>
+                                      </div>
+                                    ) : (
+                                      <div className="my-auto w-full">
+                                        <svg viewBox="0 0 320 96" className="w-full h-28 rounded-lg overflow-hidden border border-red-300 bg-slate-800 shadow-xs">
+                                          <rect x="0" y="0" width="320" height="12" fill="#94A3B8" />
+                                          <rect x="0" y="12" width="320" height="72" fill="#64748B" />
+                                          <line x1="0" y1="16" x2="320" y2="16" stroke="#CBD5E1" strokeWidth="2" strokeDasharray="8 6" opacity="0.6" />
+                                          <line x1="0" y1="80" x2="320" y2="80" stroke="#CBD5E1" strokeWidth="2" strokeDasharray="8 6" opacity="0.6" />
+                                          <line x1="22" y1="48" x2="56" y2="48" stroke="#FDE047" strokeWidth="3.5" strokeLinecap="round" opacity="0.45" />
+                                          <line x1="184" y1="48" x2="218" y2="48" stroke="#FDE047" strokeWidth="3.5" strokeLinecap="round" opacity="0.45" />
+                                          <ellipse cx="95" cy="34" rx="28" ry="9" fill="#334155" stroke="#1E293B" strokeWidth="2" />
+                                          <ellipse cx="95" cy="34" rx="18" ry="5" fill="#92400E" />
+                                          <ellipse cx="176" cy="62" rx="34" ry="10" fill="#334155" stroke="#1E293B" strokeWidth="2" />
+                                          <ellipse cx="176" cy="62" rx="22" ry="6" fill="#78350F" />
+                                          <ellipse cx="258" cy="36" rx="26" ry="8.5" fill="#334155" stroke="#1E293B" strokeWidth="2" />
+                                          <ellipse cx="258" cy="36" rx="16" ry="4.8" fill="#92400E" />
+                                          <rect x="0" y="84" width="320" height="12" fill="#94A3B8" />
+                                        </svg>
+                                      </div>
+                                    )}
+
+                                    <div className="w-full bg-[#0F2933] rounded-lg px-2.5 py-1.5 border border-red-400/70">
+                                      <p className="text-[11px] font-semibold text-white leading-snug">
+                                        {proj.beforeDesc}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <div
+                                    style={{ left: `${sliderPosition}%` }}
+                                    className="absolute inset-y-0 -translate-x-1/2 w-0.5 bg-[#F36F21] shadow-[0_0_8px_rgba(0,0,0,0.6)] pointer-events-none flex items-center justify-center"
+                                  >
+                                    <div className="w-7 h-7 rounded-full bg-[#F36F21] text-white border-2 border-white shadow-md flex items-center justify-center text-[10px] font-black tracking-tighter">
+                                      ‹›
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center px-1">
+                                  <input
+                                    type="range"
+                                    min="0"
+                                    max="100"
+                                    value={sliderPosition}
+                                    onChange={(e) => setSliderPosition(Number(e.target.value))}
+                                    className="w-full accent-[#F36F21] cursor-pointer"
+                                  />
+                                </div>
+
+                                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900">
+                                  <strong>Impacto comprobado:</strong> {proj.impact}
+                                </div>
+                              </div>
+                            );
+                          })()}
+                        </div>
+
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between px-1">
+                            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                              Educación Vial FOVIAL
+                            </h2>
+                            <span className="text-[10px] font-bold text-[#F36F21]">Prevención</span>
+                          </div>
+
+                          <FovialitoMascot
+                            className="w-20 h-20 shrink-0"
+                            message="Detrás de cada cono hay una persona. Respeta los límites de velocidad y protege a nuestras cuadrillas."
+                          />
+
+                          {EDUCATION_CAPSULES.map((cap) => (
+                            <div key={cap.id} className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="bg-[#0F2933] text-[#F36F21] text-[10px] font-extrabold px-2 py-0.5 rounded">
+                                  {cap.badge}
+                                </span>
+                                <span className="text-[10px] font-semibold text-slate-400">{cap.audience}</span>
+                              </div>
+                              <h3 className="text-sm font-extrabold text-[#0F2933]">{cap.title}</h3>
+                              <p className="text-xs text-slate-600 mt-1 leading-relaxed">{cap.tip}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {activeTab === 'direct' && (
+                      <div className="p-4 space-y-4">
+                        <div className="bg-[#0F2933] text-white rounded-2xl p-4 shadow-md">
+                          <span className="inline-block bg-[#F36F21] text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase mb-2">
+                            Atención Oficial 24/7
+                          </span>
+                          <h2 className="text-lg font-extrabold leading-tight">
+                            Conecta en 1 toque con #HolaFOVIAL
+                          </h2>
+                          <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                            Consulta desvíos de buses, estado de carreteras o reporta emergencias directamente por WhatsApp o llamada rápida.
+                          </p>
+                        </div>
+
+                        <button
+                          onClick={() =>
+                            triggerActionFeedback(
+                              'Conectando a WhatsApp #HolaFOVIAL',
+                              'Abriendo chat oficial FOVIAL El Salvador (+503 7488-9174)...'
+                            )
+                          }
+                          className="w-full bg-[#25D366] hover:bg-[#1fb858] text-[#0F2933] font-extrabold py-4 px-4 rounded-2xl shadow-md flex items-center justify-between transition-transform active:scale-[0.99]"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="bg-[#0F2933] text-white p-2.5 rounded-xl">
+                              <Icon name="MessageCircle" className="w-6 h-6 text-[#25D366]" />
+                            </div>
+                            <div className="text-left">
+                              <span className="block text-sm font-black">WhatsApp #HolaFOVIAL</span>
+                              <span className="block text-[11px] font-semibold opacity-90">
+                                Respuesta inmediata en 1 toque
+                              </span>
+                            </div>
+                          </div>
+                          <Icon name="ArrowRight" className="w-5 h-5" />
+                        </button>
+
+                        <div className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
+                          <p className="text-xs font-extrabold text-[#0F2933]">
+                            Consultas predefinidas en 1 toque:
+                          </p>
+                          {[
+                            {
+                              q: '¿Cómo está el paso en Carretera Los Chorros?',
+                              a: 'Cierre preventivo en tramo Poliedro (+35 min). Ruta alterna habilitada por Quezaltepeque.'
+                            },
+                            {
+                              q: '¿Dónde abordo las rutas 44, 52 y 168 hoy?',
+                              a: 'Ruta 168: Pasarela Las Delicias, a 150 m al oriente. Rutas 44 y 52: Torre Telefónica Salvador del Mundo, a 100 m sobre Paseo General Escalón.'
+                            },
+                            {
+                              q: 'Estado de Aduanas y Puerto de Acajutla (Kilo 5)',
+                              a: 'Acajutla Kilo 5 fluido (18 min). Anguiatú fluido (15 min). Pedro de Alvarado moderado (45 min).'
+                            }
+                          ].map((preset, idx) => (
+                            <button
+                              key={idx}
+                              onClick={() => triggerActionFeedback(`Consulta enviada: "${preset.q}"`, preset.a)}
+                              className="w-full text-left bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-200 rounded-xl p-2.5 text-xs font-semibold text-[#0F2933] flex items-center justify-between gap-2 transition-colors"
+                            >
+                              <span>{preset.q}</span>
+                              <Icon name="Send" className="w-3.5 h-3.5 text-[#F36F21]" />
+                            </button>
+                          ))}
+                        </div>
+
+                        <button
+                          onClick={() =>
+                            triggerActionFeedback(
+                              'Llamada Rápida Motoristas en Ruta',
+                              'Conectando con central de emergencias viales FOVIAL (24/7)...'
+                            )
+                          }
+                          className="w-full bg-[#0F2933] hover:bg-[#173c4b] text-white font-extrabold py-3.5 px-4 rounded-2xl shadow flex items-center justify-center gap-2.5 text-sm"
+                        >
+                          <Icon name="Phone" className="w-4 h-4 text-[#F36F21]" />
+                          Llamada Rápida Motoristas en Ruta
+                        </button>
+
+                        <div className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm">
+                          <p className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-2">
+                            Canales Oficiales Verificados
+                          </p>
+                          <div className="grid grid-cols-5 gap-1.5 text-center">
+                            {['Waze', 'Facebook', 'X', 'TikTok', 'Instagram'].map((network) => (
+                              <button
+                                key={network}
+                                onClick={() =>
+                                  triggerActionFeedback(
+                                    `Canal Oficial FOVIAL en ${network}`,
+                                    `Abriendo perfil verificado @FOVIALSV en ${network}...`
+                                  )
+                                }
+                                className="bg-slate-50 hover:bg-orange-50 border border-slate-200 rounded-xl py-2 px-1 flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-[#0F2933]"
+                              >
+                                <Icon name="ExternalLink" className="w-3.5 h-3.5 text-[#F36F21]" />
+                                <span>{network}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </main>
+
+                  {selectedAlert && (
+                    <div className="absolute inset-0 z-40 bg-slate-900/60 backdrop-blur-[1px] flex items-end">
+                      <div className="bg-white w-full rounded-t-3xl p-4 shadow-2xl border-t-4 border-[#F36F21] max-h-[82%] overflow-y-auto space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded ${getSeverityColors(selectedAlert.severity).badge}`}>
+                              {selectedAlert.statusLabel}
+                            </span>
+                            <h3 className="text-base font-extrabold text-[#0F2933] mt-1 leading-tight">
+                              {selectedAlert.corridor}
+                            </h3>
+                            <p className="text-xs font-semibold text-slate-500">{selectedAlert.zone}</p>
+                          </div>
+                          <button
+                            onClick={() => setSelectedAlert(null)}
+                            className="bg-slate-100 hover:bg-slate-200 p-1.5 rounded-full text-slate-600"
+                          >
+                            <Icon name="X" className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-200">
+                          {selectedAlert.summary}
+                        </p>
+
+                        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs">
+                          <span className="font-extrabold text-emerald-800 flex items-center gap-1.5">
+                            <Icon name="Navigation" className="w-4 h-4" /> RUTA ALTERNA RECOMENDADA:
+                          </span>
+                          <p className="text-emerald-950 font-semibold mt-0.5">{selectedAlert.altRoute}</p>
+                        </div>
+
+                        <div className="bg-orange-50 border border-orange-200 rounded-xl p-3 text-xs space-y-1">
+                          <span className="font-extrabold text-[#F36F21] flex items-center gap-1.5">
+                            <Icon name="Bus" className="w-4 h-4" /> RUTAS ({selectedAlert.affectedRoutes.join(', ')}):
+                          </span>
+                          <p className="text-slate-800">
+                            <strong className="text-[#0F2933]">Parada provisional:</strong> {selectedAlert.busStopInfo}
+                          </p>
+                        </div>
+
+                        <div className="bg-slate-100 rounded-xl p-3 text-xs space-y-1">
+                          <span className="font-extrabold text-[#0F2933] flex items-center gap-1.5">
+                            <Icon name="Truck" className="w-4 h-4" /> ESPECIFICACIONES CARGA PESADA:
+                          </span>
+                          <p className="text-slate-700">
+                            <strong>Altura:</strong> {selectedAlert.heavySpecs.maxHeight} • <strong>Peso:</strong> {selectedAlert.heavySpecs.maxTonnage}
+                          </p>
+                          <p className="text-slate-600 text-[11px]">{selectedAlert.heavySpecs.turningRadius}</p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <button
+                            onClick={() => {
+                              setSelectedAlert(null);
+                              triggerActionFeedback(
+                                'Consulta enviada a #HolaFOVIAL',
+                                `Solicitando estado actualizado en vivo de ${selectedAlert.corridor}...`
+                              );
+                            }}
+                            className="bg-[#25D366] text-[#0F2933] font-extrabold py-3 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm"
+                          >
+                            <Icon name="MessageCircle" className="w-4 h-4" />
+                            WhatsApp #HolaFOVIAL
+                          </button>
+                          <button
+                            onClick={() => {
+                              setSelectedAlert(null);
+                              triggerActionFeedback(
+                                'Llamada Rápida FOVIAL',
+                                `Conectando con operador vial asignado a ${selectedAlert.zone}...`
+                              );
+                            }}
+                            className="bg-[#0F2933] text-white font-extrabold py-3 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm"
+                          >
+                            <Icon name="Phone" className="w-4 h-4 text-[#F36F21]" />
+                            Llamada Rápida
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <nav className="bg-white border-t border-slate-200 px-2 py-2 grid grid-cols-4 gap-1 shrink-0 z-30">
+                    <button
+                      onClick={() => setActiveTab('map')}
+                      className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors ${
+                        activeTab === 'map' ? 'text-[#F36F21] font-extrabold' : 'text-slate-500 hover:text-[#0F2933]'
+                      }`}
+                    >
+                      <Icon name="MapPin" className="w-5 h-5 mb-0.5" />
+                      <span className="text-[10px]">Alertas</span>
+                    </button>
+
+                    <button
+                      onClick={() => setActiveTab('report')}
+                      className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors ${
+                        activeTab === 'report' ? 'text-[#F36F21] font-extrabold' : 'text-slate-500 hover:text-[#0F2933]'
+                      }`}
+                    >
+                      <Icon name="AlertTriangle" className="w-5 h-5 mb-0.5" />
+                      <span className="text-[10px]">Reportar</span>
+                    </button>
+
+                    <button
+                      onClick={() => setActiveTab('works')}
+                      className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors ${
+                        activeTab === 'works' ? 'text-[#F36F21] font-extrabold' : 'text-slate-500 hover:text-[#0F2933]'
+                      }`}
+                    >
+                      <Icon name="ShieldAlert" className="w-5 h-5 mb-0.5" />
+                      <span className="text-[10px]">Obras y Vialidad</span>
+                    </button>
+
+                    <button
+                      onClick={() => setActiveTab('direct')}
+                      className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors ${
+                        activeTab === 'direct' ? 'text-[#F36F21] font-extrabold' : 'text-slate-500 hover:text-[#0F2933]'
+                      }`}
+                    >
+                      <Icon name="MessageCircle" className="w-5 h-5 mb-0.5" />
+                      <span className="text-[10px]">#HolaFOVIAL</span>
+                    </button>
+                  </nav>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<FovialApp />);
+  </script>
+</body>
+</html>
